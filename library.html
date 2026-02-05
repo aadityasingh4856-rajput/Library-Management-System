@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Library Management System</title>
+<style>
+    body { 
+        font-family: Arial, sans-serif; 
+        background: linear-gradient(90deg, #db550c, #bc6014); 
+        color: #fff; 
+        padding: 20px; 
+    }
+    .container { 
+        max-width: 900px; 
+        margin: auto; 
+        background: #f1f1f1; 
+        color: #000; 
+        padding: 20px; 
+        border-radius: 10px; 
+    }
+    h1 { 
+        text-align: center; 
+        color: #2a5298; 
+    }
+    .form-group { 
+        margin-bottom: 15px; 
+    }
+    label { 
+        display: block; 
+        font-weight: bold; 
+    }
+    .form-input { 
+        width: 100%; 
+        padding: 10px; 
+        margin-top: 5px; 
+        border-radius: 5px; 
+        border: 1px solid #ccc; 
+        font-size: 16px; 
+    }
+    .btn { 
+        width: 100%; 
+        padding: 10px; 
+        margin-top: 5px; 
+        border-radius: 5px; 
+        border: none; 
+        background-color: #2a5298; 
+        color: #fff; 
+        font-size: 16px; 
+        cursor: pointer; 
+    }
+    .btn:hover { 
+        background-color: #1e3c72; 
+    }
+    table { 
+        width: 100%; 
+        border-collapse: collapse; 
+        margin-top: 20px; 
+    }
+    th, td { 
+        padding: 12px; 
+        border: 1px solid #ccc; 
+        text-align: center; 
+    }
+    th { 
+        background-color: #2a5298; 
+        color: #fff; 
+    }
+    tr:nth-child(even) { 
+        background-color: #e0e0e0; 
+    }
+    tr:hover { 
+        background-color: #c0c0c0; 
+    }
+    .delete-btn { 
+        background-color: #d9534f; 
+        color: #fff; 
+        border: none; 
+        padding: 5px 10px; 
+        border-radius: 5px; 
+        cursor: pointer; 
+    }
+    .delete-btn:hover { 
+        background-color: #c9302c; 
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Library Management System</h1>
+
+    <form id="book-form">
+        <div class="form-group">
+            <label for="title">Book Name:</label>
+            <input type="text" id="title" class="form-input" placeholder="Enter Book Name" required>
+        </div>
+
+        <div class="form-group">
+            <label for="author">Author Name:</label>
+            <input type="text" id="author" class="form-input" placeholder="Enter Author Name" required>
+        </div>
+
+        <div class="form-group">
+            <label for="BookNumber">Book Number:</label>
+            <input type="text" id="BookNumber" class="form-input" placeholder="Enter Book Number" required>
+        </div>
+
+        <div class="form-group">
+            <label for="Student">Student Name:</label>
+            <input type="text" id="Student" class="form-input" placeholder="Enter Student Name" required>
+        </div>
+
+        <div class="form-group">
+            <label for="Issuedate">Date Of Issue:</label>
+            <input type="date" id="Issuedate" class="form-input" required>
+        </div>
+
+        <div class="form-group">
+            <label for="Returndate">Return Date:</label>
+            <input type="date" id="Returndate" class="form-input" required>
+        </div>
+
+        <button type="submit" class="btn">Add Book</button>
+    </form>
+
+    <table id="book-table">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Book Number</th>
+                <th>Student Name</th>
+                <th>Date Of Issue</th>
+                <th>Return Date</th>
+                <th>Fine (₹)</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+(function()
+{
+    const form = document.getElementById('book-form');
+    const tableBody = document.querySelector('#book-table tbody');
+
+    function calculateFine(returnDateStr) 
+    {
+        const today = new Date();
+        const todayDateOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const [y, m, d] = returnDateStr.split('-').map(Number);
+        const returnDate = new Date(y, m-1, d);
+        const diffTime = todayDateOnly - returnDate;
+        const diffDays = Math.floor(diffTime / (1000*60*60*24));
+        return diffDays > 0 ? diffDays : 0;
+    }
+
+    function addBookToTable(book) 
+    {
+        const row = document.createElement('tr');
+        row.dataset.bookNumber = book.BookNumber;
+        row.innerHTML = `
+            <td>${book.title}</td>
+            <td>${book.author}</td>
+            <td>${book.BookNumber}</td>
+            <td>${book.Student}</td>
+            <td>${book.Issuedate}</td>
+            <td>${book.Returndate}</td>
+            <td class="fine-cell">${calculateFine(book.Returndate)}</td>
+            <td><button class="delete-btn">Delete</button></td>
+        `;
+        tableBody.appendChild(row);
+
+        row.querySelector('.delete-btn').addEventListener('click', function() 
+        {
+            removeBookFromStorage(book.BookNumber);
+            row.remove();
+        });
+    }
+
+    function saveBook(book)
+    {
+        let books = JSON.parse(localStorage.getItem('books')) || [];
+        books.push(book);
+        localStorage.setItem('books', JSON.stringify(books));
+    }
+
+    function loadBooks()
+    {
+        tableBody.innerHTML = '';
+        let books = JSON.parse(localStorage.getItem('books')) || [];
+        books.forEach(book => addBookToTable(book));
+    }
+
+    function removeBookFromStorage(bookNumber)
+    {
+        let books = JSON.parse(localStorage.getItem('books')) || [];
+        books = books.filter(b => b.BookNumber !== bookNumber);
+        localStorage.setItem('books', JSON.stringify(books));
+    }
+
+    function refreshFines()
+    {
+        document.querySelectorAll('#book-table tbody tr').forEach(row => 
+        {
+            const bookNumber = row.dataset.bookNumber;
+            let books = JSON.parse(localStorage.getItem('books')) || [];
+            const book = books.find(b => b.BookNumber === bookNumber);
+            if(book)
+            {
+                row.querySelector('.fine-cell').textContent = calculateFine(book.Returndate);
+            }
+        });
+    }
+
+    form.addEventListener('submit', function(e)
+    {
+        e.preventDefault();
+        const title = document.getElementById('title').value.trim();
+        const author = document.getElementById('author').value.trim();
+        const BookNumber = document.getElementById('BookNumber').value.trim();
+        const Student = document.getElementById('Student').value.trim();
+        const Issuedate = document.getElementById('Issuedate').value;
+        const Returndate = document.getElementById('Returndate').value;
+
+        if(!title || !author || !BookNumber || !Student || !Issuedate || !Returndate)
+        {
+            alert("Please fill in all fields");
+            return;
+        }
+
+        const book = {
+                       title, author, BookNumber, Student, Issuedate, Returndate
+                     };
+        saveBook(book);
+        addBookToTable(book);
+        form.reset();
+    });
+
+    loadBooks();
+    setInterval(refreshFines, 10000); 
+})();
+</script>
+</body>
+</html>
